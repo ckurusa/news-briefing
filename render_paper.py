@@ -169,7 +169,7 @@ def to_html(
 
 
 def _find_browser() -> str | None:
-    for name in ("msedge", "chrome"):
+    for name in ("msedge", "chrome", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
         if p := shutil.which(name):
             return p
     for p in (
@@ -182,13 +182,18 @@ def _find_browser() -> str | None:
     return None
 
 
+def _extra_flags() -> list[str]:
+    """리눅스(GitHub Actions)에서는 샌드박스 제한 때문에 헤드리스 크롬이 뜨지 않을 수 있어 끈다."""
+    return ["--no-sandbox"] if sys.platform.startswith("linux") else []
+
+
 def capture_png(html_path: Path, png_path: Path, height: int = 1123, width: int = 794) -> bool:
     """HTML을 지정 크기로 캡처한다(고해상도 2배). 브라우저가 없으면 False."""
     browser = _find_browser()
     if not browser:
         return False
     subprocess.run(
-        [browser, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+        [browser, *_extra_flags(), "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
          f"--window-size={width},{height}", f"--screenshot={png_path}", html_path.resolve().as_uri()],
         check=True, capture_output=True, timeout=60,
     )
@@ -238,7 +243,7 @@ def make_paper(
         return html_path, None
     pdf_path = html_path.with_suffix(".pdf")
     subprocess.run(
-        [browser, "--headless", "--disable-gpu", "--no-pdf-header-footer",
+        [browser, *_extra_flags(), "--headless", "--disable-gpu", "--no-pdf-header-footer",
          f"--print-to-pdf={pdf_path}", html_path.resolve().as_uri()],
         check=True, capture_output=True, timeout=60,
     )

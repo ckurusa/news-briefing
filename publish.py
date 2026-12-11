@@ -12,8 +12,11 @@ EXPECTED_REMOTE = "https://github.com/ckurusa/news-briefing.git"
 
 
 def _ckurusa_env() -> dict:
-    """gh의 활성 계정이 회사 계정(che-kwan)으로 바뀌어 있어도 ckurusa 토큰으로 푸시하도록 지정."""
-    r = subprocess.run(["gh", "auth", "token", "--user", "ckurusa"], capture_output=True, text=True)
+    """gh의 활성 계정이 회사 계정(che-kwan)으로 바뀌어 있어도 ckurusa 토큰으로 푸시하도록 지정.
+    GitHub Actions에서는 checkout이 넣어 준 내장 인증을 그대로 쓴다."""
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        return dict(os.environ)
+    r =subprocess.run(["gh", "auth", "token", "--user", "ckurusa"], capture_output=True, text=True)
     if r.returncode != 0 or not r.stdout.strip():
         raise RuntimeError("gh에 ckurusa 계정 로그인이 없습니다 (gh auth login).")
     return {**os.environ, "GH_TOKEN": r.stdout.strip()}

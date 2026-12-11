@@ -1,0 +1,42 @@
+# 이전·자동화 가이드 (집 PC + GitHub Actions)
+
+이 문서에는 키·토큰·비밀번호를 적지 않는다. 이 저장소는 공개(Public)다.
+
+## 전체 구조
+- 매일 GitHub Actions(`.github/workflows/daily.yml`)가 브리핑을 만들어 카카오 전송 + Pages 게시를 한다. PC가 꺼져 있어도 된다.
+- 카카오 토큰·발송 이력은 **비공개 저장소 `ckurusa/news-briefing-state`** 에만 둔다.
+- 집 PC는 개발·수동 실행·재인증용이다. 스케줄 등록은 필요 없다.
+
+## A. 집 PC 준비
+1. Git, Python 3.12+ 설치. 개인 계정 `ckurusa`로 `gh auth login`.
+2. `git clone https://github.com/ckurusa/news-briefing.git` 후 폴더에서
+   `pip install -r requirements.txt`
+3. `.env.example`을 `.env`로 복사하고 값을 채운다 (아래 키는 각 사이트에서 직접 확인/재발급).
+   - `ANTHROPIC_API_KEY`: Anthropic 콘솔
+   - `KAKAO_REST_API_KEY`, `KAKAO_REDIRECT_URI`, (사용 중이면) `KAKAO_CLIENT_SECRET`: 카카오 개발자센터 내 앱
+4. 카카오 재인증: `python send_kakao.py auth` → `data/kakao_token.json` 생성
+   (인증 코드는 터미널에만 입력, 채팅창에 붙여넣지 않는다)
+5. 확인: `python main.py --collect-only`, `python main.py --no-send` (전송 없음)
+
+## B. GitHub 쪽 준비 (웹)
+1. 비공개 저장소 `news-briefing-state` 생성 (Private).
+   A-4에서 만든 `data/kakao_token.json`을 이 저장소 루트에 올린다. (`history.json`, `ideas.json`은 없으면 비워 둬도 된다.)
+2. Fine-grained PAT 생성: 대상은 `news-briefing-state` 저장소 하나, 권한은 Contents 읽기/쓰기만.
+3. 공개 저장소 Settings → Secrets and variables → Actions 에 등록:
+   - `ANTHROPIC_API_KEY`
+   - `KAKAO_REST_API_KEY`
+   - `KAKAO_CLIENT_SECRET` (앱에서 사용 중일 때만)
+   - `STATE_REPO_TOKEN` (위 PAT)
+4. Settings → Pages: 소스는 `main` 브랜치 `/docs` (기존 설정 유지).
+
+## C. 시험 → 전환
+1. Actions 탭 → "나믿따 뉴스브리핑" → Run workflow, `send` 체크 해제(시험, 전송 없음). 로그에서 수집·요약이 성공하는지 본다.
+2. 정상이면 `send` 체크하고 한 번 실행 → 카카오 수신, 신문 링크, Pages 반영 확인.
+3. 하루 이틀 자동 실행을 지켜본 뒤, 회사 PC의 예약 작업 "나믿따 뉴스브리핑"을 해제한다
+   (`Unregister-ScheduledTask -TaskName "나믿따 뉴스브리핑"`). 해제하기 전에는 같은 브리핑이 두 번 올 수 있다.
+4. 회사 PC에서는 `.env`, `data/kakao_token.json`을 삭제한다.
+
+## 알아 둘 점
+- GitHub 스케줄은 몇 분~1시간 늦거나 드물게 건너뛸 수 있다. 정시 도착은 보장되지 않는다.
+- 카카오 refresh token은 갱신 시 새로 발급될 수 있어, 실행 끝에 상태 저장소에 다시 저장한다. 약 2개월간 한 번도 실행되지 않으면 만료되니 그땐 A-4를 다시 한다.
+- Yahoo Finance 등 외부 데이터가 GitHub 서버에서 막히면 시세가 비어 보일 수 있다. 시험 실행 로그로 확인한다.

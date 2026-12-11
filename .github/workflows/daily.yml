@@ -1,0 +1,84 @@
+name: 나믿따 뉴스브리핑
+
+# 매일 한국시간 07:15경 시작 (cron은 UTC 기준: 22:15 = 다음날 07:15 KST).
+# GitHub 스케줄은 몇 분~1시간 늦거나 드물게 건너뛸 수 있다.
+on:
+  schedule:
+    - cron: "15 22 * * *"
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "true면 실제로 카카오 전송·게시까지 한다. 기본 false는 --no-send 시험 실행"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # docs/ 게시용 푸시
+
+concurrency:
+  group: namitda-daily
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Seoul # date.today()가 한국 날짜가 되도록
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 스케줄 실행은 항상 실제 전송, 수동 실행은 send 입력값을 따른다
+    env:
+      REAL_RUN: ${{ github.event_name == 'schedule' || inputs.send == true }}
+    steps:
+      - name: 공개 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 비공개 상태 저장소 체크아웃 (토큰·발송 이력)
+        uses: actions/checkout@v4
+        with:
+          repository: ckurusa/news-briefing-state
+          token: ${{ secrets.STATE_REPO_TOKEN }}
+          path: state
+
+      - name: 상태 파일 복원
+        run: |
+          mkdir -p data
+          cp -f state/kakao_token.json state/history.json state/ideas.json state/send_log.jsonl data/ 2>/dev/null || true
+          test -f data/kakao_token.json || { echo "::error::상태 저장소에 kakao_token.json이 없습니다"; exit 1; }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 의존성·한글 폰트 설치
+        run: |
+          pip install -r requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+
+      - name: 브리핑 실행
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$REAL_RUN" = "true" ]; then
+            python main.py --publish
+          else
+            python main.py --no-send
+          fi
+
+      # 실패해도(예: 카카오 전송 중간 실패) 갱신된 토큰·이력은 보존한다. 시험 실행은 저장하지 않는다.
+      - name: 상태 저장 (비공개 저장소)
+        if: always() && env.REAL_RUN == 'true'
+        run: |
+          cp -f data/kakao_token.json data/history.json data/ideas.json data/send_log.jsonl state/ 2>/dev/null || true
+          cd state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "state $(date +%F)"; git push; }
