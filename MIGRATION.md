@@ -21,12 +21,12 @@
 ## B. GitHub 쪽 준비 (웹)
 1. 비공개 저장소 `news-briefing-state` 생성 (Private).
    A-4에서 만든 `data/kakao_token.json`을 이 저장소 루트에 올린다. (`history.json`, `ideas.json`은 없으면 비워 둬도 된다.)
-2. Fine-grained PAT 생성: 대상은 `news-briefing-state` 저장소 하나, 권한은 Contents 읽기/쓰기만.
+2. 상태 저장소 접근용 deploy key: SSH 키 쌍을 만들어 공개키는 `news-briefing-state`의 Settings → Deploy keys에 **Allow write access**로 등록하고, 개인키는 아래 `STATE_DEPLOY_KEY` 시크릿에 넣는다 (그 저장소 하나에만 권한이 있고 만료가 없다). 개인키 파일은 등록 후 삭제한다.
 3. 공개 저장소 Settings → Secrets and variables → Actions 에 등록:
    - `ANTHROPIC_API_KEY`
    - `KAKAO_REST_API_KEY`
    - `KAKAO_CLIENT_SECRET` (앱에서 사용 중일 때만)
-   - `STATE_REPO_TOKEN` (위 PAT)
+   - `STATE_DEPLOY_KEY` (위 개인키)
 4. Settings → Pages: 소스는 `main` 브랜치 `/docs` (기존 설정 유지).
 
 ## C. 시험 → 전환

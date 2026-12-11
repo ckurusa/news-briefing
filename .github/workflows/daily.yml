@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ckurusa/news-briefing-state
-          token: ${{ secrets.STATE_REPO_TOKEN }}
+          ssh-key: ${{ secrets.STATE_DEPLOY_KEY }} # 이 저장소 하나에만 쓰기 권한이 있는 deploy key
           path: state
 
       - name: 상태 파일 복원
