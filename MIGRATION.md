@@ -17,6 +17,9 @@
 4. 카카오 재인증: `python send_kakao.py auth` → `data/kakao_token.json` 생성
    (인증 코드는 터미널에만 입력, 채팅창에 붙여넣지 않는다)
 5. 확인: `python main.py --collect-only`, `python main.py --no-send` (전송 없음)
+6. PC를 켜면 오늘 신문이 뜨게 설정 (1회): 프로젝트 폴더에서
+   `powershell -ExecutionPolicy Bypass -File setup_startup.ps1`
+   (로그인할 때마다 기본 브라우저로 최신 신문이 열린다. 해제는 같은 명령에 `-Remove`. 자세한 내용은 아래 D단계)
 
 ## B. GitHub 쪽 준비 (웹)
 1. 비공개 저장소 `news-briefing-state` 생성 (Private).
@@ -35,6 +38,10 @@
 3. 하루 이틀 자동 실행을 지켜본 뒤, 회사 PC의 예약 작업 "나믿따 뉴스브리핑"을 해제한다
    (`Unregister-ScheduledTask -TaskName "나믿따 뉴스브리핑"`). 해제하기 전에는 같은 브리핑이 두 번 올 수 있다.
 4. 회사 PC에서는 `.env`, `data/kakao_token.json`을 삭제한다.
+
+## D. PC를 켜면 오늘 신문 띄우기 (회사·집 PC 각각 1회)
+`powershell -ExecutionPolicy Bypass -File setup_startup.ps1` 을 실행하면 Windows 시작 프로그램 폴더에 신문 주소(`https://ckurusa.github.io/news-briefing/`) 바로가기가 생겨, 로그인할 때마다 기본 브라우저로 최신 신문이 열린다. 해제는 같은 명령에 `-Remove`.
+- 이 주소는 항상 가장 최근 신문을 보여 준다. 클라우드 게시(07:15경 시작, 몇 분 소요) 전에 켜면 전날 신문이 보일 수 있으니 그땐 새로고침한다.
 
 ## 알아 둘 점
 - GitHub 스케줄은 몇 분~1시간 늦거나 드물게 건너뛸 수 있다. 정시 도착은 보장되지 않는다.
