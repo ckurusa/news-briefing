@@ -51,7 +51,7 @@ jobs:
       - name: 상태 파일 복원
         run: |
           mkdir -p data
-          cp -f state/kakao_token.json state/history.json state/ideas.json state/send_log.jsonl state/clients.json state/clients_seen.json data/ 2>/dev/null || true
+          cp -f state/kakao_token.json state/history.json state/ideas.json state/send_log.jsonl state/companies.json state/companies_seen.json data/ 2>/dev/null || true
           test -f data/kakao_token.json || { echo "::error::상태 저장소에 kakao_token.json이 없습니다"; exit 1; }
 
       - name: 오늘 발행 여부 확인, 06:00까지 대기
@@ -108,7 +108,7 @@ jobs:
       - name: 상태 저장 (비공개 저장소)
         if: always() && env.REAL_RUN == 'true' && steps.gate.outputs.run == 'true'
         run: |
-          cp -f data/kakao_token.json data/history.json data/ideas.json data/send_log.jsonl data/clients_seen.json state/ 2>/dev/null || true
+          cp -f data/kakao_token.json data/history.json data/ideas.json data/send_log.jsonl data/companies_seen.json state/ 2>/dev/null || true
           cd state
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

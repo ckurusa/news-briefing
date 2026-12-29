@@ -12,7 +12,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-import clients
+import companies
 import history
 from sections import KEYS
 from collect import collect_market, collect_news
@@ -49,6 +49,8 @@ def main() -> int:
     from summarize import summarize  # collect-only에서는 anthropic 불필요
 
     briefing = summarize(news, market, history.recent_titles(today))
+    company_news = companies.gather(today)
+    briefing["companies"] = companies.for_paper(company_news, briefing)
     messages = to_kakao_messages(briefing, market, today)
     OUTPUT_DIR.mkdir(exist_ok=True)
     md_path = OUTPUT_DIR / f"briefing_{today:%Y-%m-%d}.md"
@@ -73,7 +75,7 @@ def main() -> int:
         print(f"[{i}] ({len(m)}자)\n{m}\n")
 
     if args.no_send:
-        clients.run(today, send=False)
+        companies.deliver(company_news, today, send=False)
         print("--no-send: 전송하지 않았습니다.")
         return 0
 
@@ -93,7 +95,7 @@ def main() -> int:
         raise
     history.record(briefing, today)  # 전송 성공 후에만 이력 저장
     history.log_send("success", sent, len(messages), paper_sent, n_articles)
-    clients.run(today, send=True)  # 카카오톡으로만: 신문·실행 기록에는 남기지 않는다
+    companies.deliver(company_news, today, send=True)
     print("완료.")
     return 0
 

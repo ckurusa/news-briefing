@@ -50,7 +50,9 @@ a { color: inherit; text-decoration: none; }
 .fun .item h4 { font-size: 10.5pt; }
 .fun .item p { font-size: 8.5pt; }
 .ideas { border: 2px solid #1b1b1b; padding: 2.5mm 3mm; background: #f3efe3; }
-.grid > .ideas.full { grid-column: 1 / -1; }
+.grid > .full { grid-column: 1 / -1; }
+.companies .cols { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 10mm; }
+.companies .item { border-bottom: none; }
 .ideas.full ul { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 5mm; }
 .ideas ul { list-style: none; }
 .ideas li { font-size: 8pt; line-height: 1.4; color: #333; margin-bottom: 1.2mm; }
@@ -72,6 +74,15 @@ a { color: inherit; text-decoration: none; }
   .footer { flex-direction: column; gap: 1mm; }
 }
 """
+
+
+# 기사가 길어 A4 한 장을 넘치면 본문을 조금씩 줄여 아래 줄과 겹치지 않게 한다
+FIT_SCRIPT = """<script>
+(function () {
+  var g = document.querySelector('.grid');
+  for (var z = 1; g.scrollHeight > g.clientHeight + 1 && z > 0.7; ) { z -= 0.02; g.style.zoom = z; }
+})();
+</script>"""
 
 
 def _item(it: dict) -> str:
@@ -141,16 +152,22 @@ def to_html(
     cells = [("ai_tech", ai[1:])] + [(s.key, briefing.get(s.key, [])) for s in SECTIONS if s.key not in ("ai_tech", "fun")]
     labels = {s.key: s.label for s in SECTIONS}
     boxes = [(k, f'<h2>{labels[k]}</h2>' + "".join(_item(i) for i in items)) for k, items in cells if items]
+    n_sections = len(boxes)
+    if company := briefing.get("companies"):
+        boxes.append(("companies", f'<h2>해운·수산 기업 소식</h2><div class="cols">{"".join(_item(i) for i in company)}</div>'))
     if include_ideas:
         boxes.append(("ideas", f'<h2>오늘의 소재</h2><ul>{ideas_li}</ul>'))
     grid_cells = []
     for n, (key, inner) in enumerate(boxes):
-        cls = ["sec", ["", "c2", "c3"][n % 3]]
+        if key == "companies":  # 한 줄을 통째로 쓴다
+            grid_cells.append(f'<div class="sec companies full">{inner}</div>')
+            continue
+        cls = ["sec", "" if n > n_sections else ["", "c2", "c3"][n % 3]]
         if key == "ideas":
             cls.append("ideas")
-            if n % 3 == 0:
+            if n > n_sections or n % 3 == 0:
                 cls.append("full")  # 새 줄에 혼자 놓이면 가로로 펼쳐 아래로 넘치지 않게 한다
-        if not include_ideas and n == len(boxes) - 1 and n % 3 == 1:
+        if n == n_sections - 1 and n % 3 == 1 and (not include_ideas or company):
             cls += ["wide"]  # 마지막 칸이 둘째 열에서 끝나면 오른쪽 빈칸까지 넓힌다
         grid_cells.append(f'<div class="{" ".join(c for c in cls if c)}">{inner}</div>')
     cells_html = "".join(grid_cells)
@@ -168,7 +185,8 @@ def to_html(
 {cells_html}
 </div>
 <div class="footer"><span>※ 요약은 기사 제목을 바탕으로 AI가 작성했습니다. 소재로 쓰기 전 원문을 확인하세요.</span><span>시세: Yahoo Finance · 기사: Google News</span></div>
-</div></body></html>
+</div>
+{FIT_SCRIPT}</body></html>
 """
 
 
