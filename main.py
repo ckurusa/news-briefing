@@ -12,6 +12,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+import clients
 import history
 from sections import KEYS
 from collect import collect_market, collect_news
@@ -72,6 +73,7 @@ def main() -> int:
         print(f"[{i}] ({len(m)}자)\n{m}\n")
 
     if args.no_send:
+        clients.run(today, send=False)
         print("--no-send: 전송하지 않았습니다.")
         return 0
 
@@ -91,6 +93,7 @@ def main() -> int:
         raise
     history.record(briefing, today)  # 전송 성공 후에만 이력 저장
     history.log_send("success", sent, len(messages), paper_sent, n_articles)
+    clients.run(today, send=True)  # 카카오톡으로만: 신문·실행 기록에는 남기지 않는다
     print("완료.")
     return 0
 

@@ -3,6 +3,7 @@
 환율·지수·비트코인 수치는 AI가 아니라 API 값을 그대로 사용한다.
 """
 import sys
+import time
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
 
@@ -13,7 +14,10 @@ from sections import SECTIONS
 HEADERS = {"User-Agent": "Mozilla/5.0 (news-briefing personal tool)"}
 TIMEOUT = 15
 
-PER_QUERY = 6  # 키워드당 후보 기사 수
+REQUEST_GAP = 1  # 구글뉴스 요청 간격(초). 몰아서 보내면 429로 막힌다
+RETRY_WAITS = (5, 15)  # 429일 때 다시 시도하기 전 대기(초)
+
+PER_QUERY = 6  # 키워드당 후보 기사 수 기본값 (섹션별 값은 sections.py)
 
 # (표시명, Yahoo 심볼, 소수점 자리, 단위)
 MARKETS = [
@@ -32,7 +36,12 @@ def fetch_rss(query: str, limit: int = PER_QUERY) -> list[dict]:
         + quote(f"{query} when:1d")
         + "&hl=ko&gl=KR&ceid=KR:ko"
     )
-    resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    for wait in (*RETRY_WAITS, None):
+        time.sleep(REQUEST_GAP)
+        resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+        if resp.status_code != 429 or wait is None:
+            break
+        time.sleep(wait)
     resp.raise_for_status()
     root = ET.fromstring(resp.content)
     items = []
@@ -58,7 +67,7 @@ def collect_news() -> dict[str, list[dict]]:
         section, articles = sec.key, []
         for q in sec.queries:
             try:
-                for a in fetch_rss(q):
+                for a in fetch_rss(q, sec.per_query):
                     if a["link"] not in seen:
                         seen.add(a["link"])
                         articles.append(a)

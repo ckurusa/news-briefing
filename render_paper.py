@@ -50,6 +50,8 @@ a { color: inherit; text-decoration: none; }
 .fun .item h4 { font-size: 10.5pt; }
 .fun .item p { font-size: 8.5pt; }
 .ideas { border: 2px solid #1b1b1b; padding: 2.5mm 3mm; background: #f3efe3; }
+.grid > .ideas.full { grid-column: 1 / -1; }
+.ideas.full ul { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 5mm; }
 .ideas ul { list-style: none; }
 .ideas li { font-size: 8pt; line-height: 1.4; color: #333; margin-bottom: 1.2mm; }
 .ideas li b { display: block; font-size: 9pt; color: #1b1b1b; margin-bottom: 0.4mm; line-height: 1.35; }
@@ -146,6 +148,8 @@ def to_html(
         cls = ["sec", ["", "c2", "c3"][n % 3]]
         if key == "ideas":
             cls.append("ideas")
+            if n % 3 == 0:
+                cls.append("full")  # 새 줄에 혼자 놓이면 가로로 펼쳐 아래로 넘치지 않게 한다
         if not include_ideas and n == len(boxes) - 1 and n % 3 == 1:
             cls += ["wide"]  # 마지막 칸이 둘째 열에서 끝나면 오른쪽 빈칸까지 넓힌다
         grid_cells.append(f'<div class="{" ".join(c for c in cls if c)}">{inner}</div>')
